@@ -29,3 +29,28 @@ Analyses were conducted using R and Mplus. Key R packages include `tidyverse`, `
 ## Contact
 
 For questions regarding the analyses, please contact the corresponding author.
+
+## Reproducing the Analyses
+
+After obtaining access to the SOEP data, clone this repository
+and open R from the repository root directory.
+
+### 1. Data preparation and weighting
+
+```r
+source("scripts/00_run_all.R")
+run_pre_mplus()
+```
+
+### 2. Statistical modeling
+
+Run the corresponding Mplus input files to estimate the
+dyadic piecewise latent growth curve models.
+
+### 3. Figures and tables
+
+After completing the Mplus analyses, return to R and run:
+
+```r
+run_post_mplus()
+```
