@@ -1,5 +1,7 @@
 # Does Having a Child Strengthen the Connection Between Partners’ Well-Being?
 
+*Jessie Yuen Sum Choy, Felix Cheung, and Chin Ming Hui*
+
 This repository contains the analysis code accompanying our study examining changes in couples' life satisfaction and dyadic interdependence across the transition to first parenthood.
 
 ## Preprint
