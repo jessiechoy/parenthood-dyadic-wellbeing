@@ -48,3 +48,27 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+# Restricted SOEP data and derived datasets
+data/
+*.rds
+*.RDS
+*.rda
+*.dta
+*.sav
+*.spss
+*.por
+*.csv
+*.dat
+*.xlsx
+
+# Mplus output and temporary files
+*.out
+*.gh5
+*.bkp
+
+# Generated R Markdown reports
+*.html
+
+# macOS system files
+.DS_Store
