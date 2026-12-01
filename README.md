@@ -14,7 +14,13 @@ Using longitudinal data from the German Socio-Economic Panel (SOEP; 1984–2024)
 
 ## Repository Structure
 
-- `scripts/` — Data preparation, sample construction, multiple imputation, weighting, sensitivity analyses, and preparation of outcome data for Mplus.
+- `scripts/` — Data cleaning, sample construction, covariate
+  preparation, multiple imputation, weighting, sensitivity
+  analyses, and generation of manuscript figures and tables.
+- `mplus/` — Model specifications for the parent-only,
+  primary multi-group, sensitivity, and robustness analyses.
+- `scripts/00_run_all.R` — Master script for executing the
+  analysis pipeline before and after Mplus estimation.
 
 ## Data Availability
 
