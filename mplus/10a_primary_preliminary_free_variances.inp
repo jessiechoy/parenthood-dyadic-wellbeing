@@ -1,13 +1,12 @@
 TITLE:
-  10a Preliminary restricted-support ATT sensitivity model
+  10a Preliminary primary ATT model
   Multi-group dyadic piecewise growth model
-  Restricted-support entropy-balancing ATT
+  Full-sample entropy-balancing ATT
   Corrected jump parameterization
-  All eight growth-factor variances freely estimated in both groups
+  All eight growth-factor variances freely estimated in both groups;
 
 DATA:
-  FILE =
-    "/Users/choy360/Desktop/soep/data/mplus/sensitivity_rel5_age2_att/sensitivity_rel5_age2_att_list.dat";
+  FILE = "primary_entropy_att_list.dat";
   TYPE = IMPUTATION;
 
 VARIABLE:
