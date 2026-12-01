@@ -28,6 +28,33 @@ The SOEP data are available to researchers through a data access agreement with 
 
 For information on obtaining access, visit the [SOEP website](https://www.diw.de/soep).
 
+### Required Input Files
+
+After obtaining access to SOEP-Core v41r (1984–2024), prepare the following datasets in RDS format and place them in the `data/` directory:
+
+- `pgen.rds`
+- `biobirth.rds`
+- `biocouplm.rds`
+- `bioedu.rds`
+- `ppathl.rds`
+- `hgen.rds`
+- `hbrutto.rds`
+
+To reduce memory requirements, extract the required variables from the individual questionnaire dataset (`pl`) and save them separately as `wellbeing.rds`:
+
+```r
+library(haven)
+
+wellbeing <- read_dta(
+  "data/pl.dta",
+  col_select = c(syear, pid, cid, hid, plh0182)
+)
+
+saveRDS(wellbeing, "data/wellbeing.rds")
+```
+
+The analysis scripts generate the derived datasets and Mplus input data. Raw and derived SOEP data are excluded from this repository due to data access restrictions.
+
 ## Software
 
 Analyses were conducted using R and Mplus. Key R packages include `tidyverse`, `haven`, `here`, `mice`, `WeightIt`, and `cobalt`.
