@@ -1,0 +1,163 @@
+TITLE:
+  10a Preliminary restricted-support ATT sensitivity model
+  Multi-group dyadic piecewise growth model
+  Restricted-support entropy-balancing ATT
+  Corrected jump parameterization
+  All eight growth-factor variances freely estimated in both groups
+
+DATA:
+  FILE =
+    "/Users/choy360/Desktop/soep/data/mplus/sensitivity_rel5_age2_att/sensitivity_rel5_age2_att_list.dat";
+  TYPE = IMPUTATION;
+
+VARIABLE:
+  NAMES ARE
+    couple_id_num
+    PARENT
+    PID_M
+    M_LS0 M_LS1 M_LS2 M_LS3 M_LS4 M_LS5 M_LS6 M_LS7
+    PID_F
+    F_LS0 F_LS1 F_LS2 F_LS3 F_LS4 F_LS5 F_LS6 F_LS7
+    WEIGHT;
+
+  USEVARIABLES ARE
+    F_LS0 F_LS1 F_LS2 F_LS3 F_LS4 F_LS5 F_LS6 F_LS7
+    M_LS0 M_LS1 M_LS2 M_LS3 M_LS4 M_LS5 M_LS6 M_LS7
+    WEIGHT;
+
+  GROUPING IS PARENT (0 = N 1 = P);
+  WEIGHT = WEIGHT;
+  MISSING = ALL (999);
+
+ANALYSIS:
+  ESTIMATOR = MLR;
+
+MODEL:
+
+  ! ---------------------------------------------------------------
+  ! Common piecewise growth structure
+  !
+  ! s1:   pre-event linear change over signals 0-2
+  ! jump: immediate level shift from signal 2 to signal 3
+  ! s2:   subsequent post-event linear change from signal 3 onward
+  !
+  ! The same fixed loadings are used in both groups.
+  ! ---------------------------------------------------------------
+
+  intf s1f |
+    F_LS0@0 F_LS1@1 F_LS2@2 F_LS3@2
+    F_LS4@2 F_LS5@2 F_LS6@2 F_LS7@2;
+
+  intf JUMPF |
+    F_LS0@0 F_LS1@0 F_LS2@0 F_LS3@1
+    F_LS4@1 F_LS5@1 F_LS6@1 F_LS7@1;
+
+  intf s2f |
+    F_LS0@0 F_LS1@0 F_LS2@0 F_LS3@0
+    F_LS4@1 F_LS5@2 F_LS6@3 F_LS7@4;
+
+
+  intm s1m |
+    M_LS0@0 M_LS1@1 M_LS2@2 M_LS3@2
+    M_LS4@2 M_LS5@2 M_LS6@2 M_LS7@2;
+
+  intm JUMPm |
+    M_LS0@0 M_LS1@0 M_LS2@0 M_LS3@1
+    M_LS4@1 M_LS5@1 M_LS6@1 M_LS7@1;
+
+  intm s2m |
+    M_LS0@0 M_LS1@0 M_LS2@0 M_LS3@0
+    M_LS4@1 M_LS5@2 M_LS6@3 M_LS7@4;
+
+
+! ==================================================================
+! PARENT GROUP
+! ==================================================================
+MODEL P:
+
+  ! All growth-factor variances are FREE in this preliminary model.
+
+  intf  (vi_f_P);
+  s1f   (vs1_f_P);
+  JUMPF (vj_f_P);
+  s2f   (vs2_f_P);
+
+  intm  (vi_m_P);
+  s1m   (vs1_m_P);
+  JUMPm (vj_m_P);
+  s2m   (vs2_m_P);
+
+  ! Label corresponding F-M growth-factor covariances.
+  ! Other latent covariances remain freely estimated.
+  intf  WITH intm  (ci_P);
+  s1f   WITH s1m   (cs1_P);
+  JUMPF WITH JUMPm (cj_P);
+  s2f   WITH s2m   (cs2_P);
+
+  ! Residual variances equal within pre-event and event/post periods.
+  F_LS0-F_LS2 (vf_pre_P);
+  F_LS3-F_LS7 (vf_post_P);
+
+  M_LS0-M_LS2 (vm_pre_P);
+  M_LS3-M_LS7 (vm_post_P);
+
+  ! Concurrent female-male residual covariances.
+  F_LS0 WITH M_LS0 (cpre_P);
+  F_LS1 WITH M_LS1 (cpre_P);
+  F_LS2 WITH M_LS2 (cpre_P);
+
+  F_LS3 WITH M_LS3 (cpost_P);
+  F_LS4 WITH M_LS4 (cpost_P);
+  F_LS5 WITH M_LS5 (cpost_P);
+  F_LS6 WITH M_LS6 (cpost_P);
+  F_LS7 WITH M_LS7 (cpost_P);
+
+
+! ==================================================================
+! NON-PARENTING CONTROL GROUP
+! ==================================================================
+MODEL N:
+
+  ! All growth-factor variances are FREE in this preliminary model.
+
+  intf  (vi_f_N);
+  s1f   (vs1_f_N);
+  JUMPF (vj_f_N);
+  s2f   (vs2_f_N);
+
+  intm  (vi_m_N);
+  s1m   (vs1_m_N);
+  JUMPm (vj_m_N);
+  s2m   (vs2_m_N);
+
+  ! Label corresponding F-M growth-factor covariances.
+  ! Other latent covariances remain freely estimated.
+  intf  WITH intm  (ci_N);
+  s1f   WITH s1m   (cs1_N);
+  JUMPF WITH JUMPm (cj_N);
+  s2f   WITH s2m   (cs2_N);
+
+  ! Residual variances equal within pre-event and event/post periods.
+  F_LS0-F_LS2 (vf_pre_N);
+  F_LS3-F_LS7 (vf_post_N);
+
+  M_LS0-M_LS2 (vm_pre_N);
+  M_LS3-M_LS7 (vm_post_N);
+
+  ! Concurrent female-male residual covariances.
+  F_LS0 WITH M_LS0 (cpre_N);
+  F_LS1 WITH M_LS1 (cpre_N);
+  F_LS2 WITH M_LS2 (cpre_N);
+
+  F_LS3 WITH M_LS3 (cpost_N);
+  F_LS4 WITH M_LS4 (cpost_N);
+  F_LS5 WITH M_LS5 (cpost_N);
+  F_LS6 WITH M_LS6 (cpost_N);
+  F_LS7 WITH M_LS7 (cpost_N);
+
+
+OUTPUT:
+  STANDARDIZED(STDYX)
+  TECH1
+  TECH4
+  CINTERVAL;

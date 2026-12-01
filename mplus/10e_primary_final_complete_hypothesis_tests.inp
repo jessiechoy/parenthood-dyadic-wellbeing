@@ -1,0 +1,457 @@
+TITLE:
+  FINAL PRIMARY MULTI-GROUP MODEL
+  Dyadic piecewise latent growth model
+  Full-sample entropy-balancing ATT
+  N = 709 parent couples + 893 non-parenting couples
+  Corrected jump parameterization
+  Jump random effects fixed to zero
+  Non-parenting male pre-event slope variance fixed to zero
+
+DATA:
+  FILE = "primary_entropy_att_list.dat";
+  TYPE = IMPUTATION;
+
+VARIABLE:
+  NAMES ARE
+    couple_id_num
+    PARENT
+    PID_M
+    M_LS0 M_LS1 M_LS2 M_LS3 M_LS4 M_LS5 M_LS6 M_LS7
+    PID_F
+    F_LS0 F_LS1 F_LS2 F_LS3 F_LS4 F_LS5 F_LS6 F_LS7
+    WEIGHT;
+
+  USEVARIABLES ARE
+    F_LS0 F_LS1 F_LS2 F_LS3 F_LS4 F_LS5 F_LS6 F_LS7
+    M_LS0 M_LS1 M_LS2 M_LS3 M_LS4 M_LS5 M_LS6 M_LS7
+    WEIGHT;
+
+  GROUPING IS PARENT (0 = N 1 = P);
+
+  WEIGHT = WEIGHT;
+
+  MISSING = ALL (999);
+
+
+ANALYSIS:
+  ESTIMATOR = MLR;
+
+
+MODEL:
+
+  ! ================================================================
+  ! COMMON PIECEWISE GROWTH STRUCTURE
+  !
+  ! s1:   pre-event linear change over signals 0-2
+  ! jump: shift from signal 2 to signal 3
+  ! s2:   post-event linear change beginning after signal 3
+  ! ================================================================
+
+  ! ------------------------------------------------
+  ! FEMALE PARTNER
+  ! ------------------------------------------------
+
+  intf s1f |
+    F_LS0@0
+    F_LS1@1
+    F_LS2@2
+    F_LS3@2
+    F_LS4@2
+    F_LS5@2
+    F_LS6@2
+    F_LS7@2;
+
+  intf JUMPF |
+    F_LS0@0
+    F_LS1@0
+    F_LS2@0
+    F_LS3@1
+    F_LS4@1
+    F_LS5@1
+    F_LS6@1
+    F_LS7@1;
+
+  intf s2f |
+    F_LS0@0
+    F_LS1@0
+    F_LS2@0
+    F_LS3@0
+    F_LS4@1
+    F_LS5@2
+    F_LS6@3
+    F_LS7@4;
+
+
+  ! ------------------------------------------------
+  ! MALE PARTNER
+  ! ------------------------------------------------
+
+  intm s1m |
+    M_LS0@0
+    M_LS1@1
+    M_LS2@2
+    M_LS3@2
+    M_LS4@2
+    M_LS5@2
+    M_LS6@2
+    M_LS7@2;
+
+  intm JUMPM |
+    M_LS0@0
+    M_LS1@0
+    M_LS2@0
+    M_LS3@1
+    M_LS4@1
+    M_LS5@1
+    M_LS6@1
+    M_LS7@1;
+
+  intm s2m |
+    M_LS0@0
+    M_LS1@0
+    M_LS2@0
+    M_LS3@0
+    M_LS4@1
+    M_LS5@2
+    M_LS6@3
+    M_LS7@4;
+
+
+
+! ==================================================================
+! PARENT GROUP
+! ==================================================================
+
+MODEL P:
+
+  ! ------------------------------------------------
+  ! Latent means
+  ! ------------------------------------------------
+
+  [intf]  (mu_if_P);
+  [s1f]   (mu_s1f_P);
+  [JUMPF] (mu_jf_P);
+  [s2f]   (mu_s2f_P);
+
+  [intm]  (mu_im_P);
+  [s1m]   (mu_s1m_P);
+  [JUMPM] (mu_jm_P);
+  [s2m]   (mu_s2m_P);
+
+
+  ! ------------------------------------------------
+  ! Random-effect variances
+  ! ------------------------------------------------
+
+  intf (vi_f_P);
+  s1f  (vs1_f_P);
+  s2f  (vs2_f_P);
+
+  intm (vi_m_P);
+  s1m  (vs1_m_P);
+  s2m  (vs2_m_P);
+
+
+  ! Jump means estimated,
+  ! but jump random-effect variances fixed to zero.
+
+  JUMPF@0;
+  JUMPM@0;
+
+
+  ! ------------------------------------------------
+  ! All jump covariances fixed to zero
+  ! ------------------------------------------------
+
+  JUMPF WITH
+    intf@0
+    s1f@0
+    s2f@0
+    intm@0
+    s1m@0
+    JUMPM@0
+    s2m@0;
+
+  JUMPM WITH
+    intf@0
+    s1f@0
+    s2f@0
+    intm@0
+    s1m@0
+    s2m@0;
+
+
+  ! ------------------------------------------------
+  ! Female-male dyadic covariances
+  ! ------------------------------------------------
+
+  intf WITH intm (ci_P);
+
+  s1f WITH s1m (cs1_P);
+
+  s2f WITH s2m (cs2_P);
+
+
+  ! ------------------------------------------------
+  ! Residual variances
+  ! Equal within pre-event and event/post periods
+  ! ------------------------------------------------
+
+  F_LS0-F_LS2 (vf_pre_P);
+  F_LS3-F_LS7 (vf_post_P);
+
+  M_LS0-M_LS2 (vm_pre_P);
+  M_LS3-M_LS7 (vm_post_P);
+
+
+  ! ------------------------------------------------
+  ! Concurrent female-male residual covariances
+  ! ------------------------------------------------
+
+  F_LS0 WITH M_LS0 (cpre_P);
+  F_LS1 WITH M_LS1 (cpre_P);
+  F_LS2 WITH M_LS2 (cpre_P);
+
+  F_LS3 WITH M_LS3 (cpost_P);
+  F_LS4 WITH M_LS4 (cpost_P);
+  F_LS5 WITH M_LS5 (cpost_P);
+  F_LS6 WITH M_LS6 (cpost_P);
+  F_LS7 WITH M_LS7 (cpost_P);
+
+
+
+! ==================================================================
+! NON-PARENTING GROUP
+! ==================================================================
+
+MODEL N:
+
+  ! ------------------------------------------------
+  ! Latent means
+  ! ------------------------------------------------
+
+  [intf]  (mu_if_N);
+  [s1f]   (mu_s1f_N);
+  [JUMPF] (mu_jf_N);
+  [s2f]   (mu_s2f_N);
+
+  [intm]  (mu_im_N);
+  [s1m]   (mu_s1m_N);
+  [JUMPM] (mu_jm_N);
+  [s2m]   (mu_s2m_N);
+
+
+  ! ------------------------------------------------
+  ! Random-effect variances
+  ! ------------------------------------------------
+
+  intf (vi_f_N);
+  s1f  (vs1_f_N);
+  s2f  (vs2_f_N);
+
+  intm (vi_m_N);
+  s2m  (vs2_m_N);
+
+
+  ! Jump variances fixed to zero.
+
+  JUMPF@0;
+  JUMPM@0;
+
+
+  ! Male pre-event slope variance also fixed to zero
+  ! in the non-parenting group.
+  ! Mean remains freely estimated.
+
+  s1m@0;
+
+
+  ! ------------------------------------------------
+  ! All jump covariances fixed to zero
+  ! ------------------------------------------------
+
+  JUMPF WITH
+    intf@0
+    s1f@0
+    s2f@0
+    intm@0
+    s1m@0
+    JUMPM@0
+    s2m@0;
+
+  JUMPM WITH
+    intf@0
+    s1f@0
+    s2f@0
+    intm@0
+    s1m@0
+    s2m@0;
+
+
+  ! ------------------------------------------------
+  ! All covariances involving S1M fixed to zero
+  ! because Var(S1M) = 0
+  ! ------------------------------------------------
+
+  s1m WITH
+    intf@0
+    s1f@0
+    s2f@0
+    intm@0
+    s2m@0;
+
+
+  ! ------------------------------------------------
+  ! Female-male covariances that remain estimable
+  ! ------------------------------------------------
+
+  intf WITH intm (ci_N);
+
+  s2f WITH s2m (cs2_N);
+
+
+  ! ------------------------------------------------
+  ! Residual variances
+  ! ------------------------------------------------
+
+  F_LS0-F_LS2 (vf_pre_N);
+  F_LS3-F_LS7 (vf_post_N);
+
+  M_LS0-M_LS2 (vm_pre_N);
+  M_LS3-M_LS7 (vm_post_N);
+
+
+  ! ------------------------------------------------
+  ! Concurrent female-male residual covariances
+  ! ------------------------------------------------
+
+  F_LS0 WITH M_LS0 (cpre_N);
+  F_LS1 WITH M_LS1 (cpre_N);
+  F_LS2 WITH M_LS2 (cpre_N);
+
+  F_LS3 WITH M_LS3 (cpost_N);
+  F_LS4 WITH M_LS4 (cpost_N);
+  F_LS5 WITH M_LS5 (cpost_N);
+  F_LS6 WITH M_LS6 (cpost_N);
+  F_LS7 WITH M_LS7 (cpost_N);
+
+
+
+! ==================================================================
+! DERIVED PARAMETERS AND BETWEEN-GROUP TESTS
+! ==================================================================
+
+MODEL CONSTRAINT:
+
+  NEW(
+
+    ! Parent minus non-parenting differences in means
+    d_if
+    d_s1f
+    d_jf
+    d_s2f
+
+    d_im
+    d_s1m
+    d_jm
+    d_s2m
+
+    ! Dyadic correlations
+    r_int_P
+    r_pre_P
+    r_post_P
+
+    r_int_N
+    r_post_N
+
+    ! Between-group differences in concordance
+    d_r_int
+    d_r_post
+
+    ! Parent post minus pre concordance
+    d_r_post_pre_P
+  );
+
+
+  ! ---------------------------------------------------------------
+  ! Mean trajectory differences
+  ! Parent minus weighted non-parenting comparison group
+  ! ---------------------------------------------------------------
+
+  d_if =
+    mu_if_P - mu_if_N;
+
+  d_s1f =
+    mu_s1f_P - mu_s1f_N;
+
+  d_jf =
+    mu_jf_P - mu_jf_N;
+
+  d_s2f =
+    mu_s2f_P - mu_s2f_N;
+
+
+  d_im =
+    mu_im_P - mu_im_N;
+
+  d_s1m =
+    mu_s1m_P - mu_s1m_N;
+
+  d_jm =
+    mu_jm_P - mu_jm_N;
+
+  d_s2m =
+    mu_s2m_P - mu_s2m_N;
+
+
+  ! ---------------------------------------------------------------
+  ! Parent dyadic correlations
+  ! ---------------------------------------------------------------
+
+  r_int_P =
+    ci_P / SQRT(vi_f_P * vi_m_P);
+
+  r_pre_P =
+    cs1_P / SQRT(vs1_f_P * vs1_m_P);
+
+  r_post_P =
+    cs2_P / SQRT(vs2_f_P * vs2_m_P);
+
+
+  ! ---------------------------------------------------------------
+  ! Non-parenting dyadic correlations
+  ! ---------------------------------------------------------------
+
+  r_int_N =
+    ci_N / SQRT(vi_f_N * vi_m_N);
+
+  r_post_N =
+    cs2_N / SQRT(vs2_f_N * vs2_m_N);
+
+
+  ! ---------------------------------------------------------------
+  ! Parent minus non-parenting concordance
+  ! ---------------------------------------------------------------
+
+  d_r_int =
+    r_int_P - r_int_N;
+
+  d_r_post =
+    r_post_P - r_post_N;
+
+
+  ! ---------------------------------------------------------------
+  ! Within-parent pre/post concordance comparison
+  ! Positive = stronger after childbirth
+  ! ---------------------------------------------------------------
+
+  d_r_post_pre_P =
+    r_post_P - r_pre_P;
+
+
+
+OUTPUT:
+  STANDARDIZED(STDYX)
+  TECH1
+  TECH4
+  CINTERVAL;
