@@ -74,16 +74,24 @@ run_pre_mplus <- function() {
 # -------------------------------------------------------------------------
 # PART 2: Manual Mplus analyses
 #
+# Model syntax is available in the mplus/ directory.
+# Ensure that the DATA FILE paths point to the datasets generated in Part 1.
+#
 # Primary analysis:
 #   10a_primary_preliminary_free_variances.inp
 #   10b_primary_jump_variances_zero.inp
 #   10c_primary_control_male_preslope_zero.inp
 #   10e_primary_final_complete_hypothesis_tests.inp
 #
+# Parent-only analysis:
+#   11_parent_only_model.inp
+#
 # Sensitivity analyses:
 #   10e_sensitivity_ato_final_hypothesis_tests.inp
 #   10a_sensitivity_rel5_age2_att_free_variances.inp
 #   10e_sensitivity_rel5_age2_att_final.inp
+#
+# Unweighted robustness analysis:
 #   10f_unweighted_robustness_final.inp
 #
 # After completing the Mplus analyses, run run_post_mplus().
@@ -95,9 +103,23 @@ run_pre_mplus <- function() {
 
 run_post_mplus <- function() {
 
+  # Life satisfaction trajectories
   render_step("10_figure1_trajectories.Rmd")
 
-  # Additional figure and table scripts can be added here.
+  # Sample selection flowchart
+  render_step("12_sample_flowchart_compact.Rmd")
+
+  # Covariate balance
+  render_step("covariate_balance_signed_final.Rmd")
+
+  # Dyadic concordance
+  render_step("14_dyadic_concordance_table_Times_New_Roman.Rmd")
+
+  # Sensitivity and robustness analyses
+  render_step("15_sensitivity_robustness_coefficient_plot_journal_color_clean.Rmd")
+
+  # Descriptive statistics
+  render_step("16_table1_descriptive.Rmd")
 
   message("\n========================================")
   message("  POST-MPLUS PIPELINE COMPLETE")
