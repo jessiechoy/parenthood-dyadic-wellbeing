@@ -1,0 +1,318 @@
+---
+title: "Dyadic Concordance Table"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+```
+
+```{r make-table}
+library(grid)
+library(here)
+
+# -------------------------------------------------------------------------
+# Data
+# -------------------------------------------------------------------------
+
+tab <- data.frame(
+  Component = c(
+    "Baseline life satisfaction",
+    "Pre-event change",
+    "Post-event change"
+  ),
+  Parent_r = c(".627", ".833", ".592"),
+  Parent_p = c("< .001", "< .001", "< .001"),
+  Nonparent_r = c(".648", "—", ".728"),
+  Nonparent_p = c("< .001", "—", "< .001"),
+  Delta_r = c("−.022", "—", "−.136"),
+  Difference_p = c(".824", "—", ".520"),
+  stringsAsFactors = FALSE
+)
+
+# -------------------------------------------------------------------------
+# Output path
+# -------------------------------------------------------------------------
+
+out_dir <- here("figures")
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+
+png_file <- here(
+  "figures",
+  "Figure_dyadic_concordance_table.png"
+)
+
+# -------------------------------------------------------------------------
+# Figure dimensions
+# -------------------------------------------------------------------------
+
+png(
+  filename = png_file,
+  width = 2600,
+  height = 1450,
+  res = 300,
+  bg = "white"
+)
+
+grid.newpage()
+
+# Margins and layout
+left <- 0.055
+right <- 0.97
+top <- 0.93
+bottom <- 0.16
+
+# Column boundaries
+# Wider first column; compact numeric columns
+x_edges <- c(
+  left,
+  0.37,
+  0.47,
+  0.56,
+  0.68,
+  0.77,
+  0.88,
+  right
+)
+
+x_centers <- (x_edges[-1] + x_edges[-length(x_edges)]) / 2
+
+# Row locations
+y_title <- 0.95
+y_group_header <- 0.84
+y_header <- 0.775
+y_rows <- c(0.665, 0.555, 0.445)
+y_note <- 0.27
+
+# -------------------------------------------------------------------------
+# Title
+# -------------------------------------------------------------------------
+
+grid.text(
+  "Dyadic concordance in life-satisfaction trajectories",
+  x = left,
+  y = y_title,
+  just = "left",
+  gp = gpar(
+    fontsize = 12,
+    fontface = "bold",
+    fontfamily = "Times New Roman"
+  )
+)
+
+# -------------------------------------------------------------------------
+# Top rule
+# -------------------------------------------------------------------------
+
+grid.lines(
+  x = unit(c(left, right), "npc"),
+  y = unit(c(0.885, 0.885), "npc"),
+  gp = gpar(lwd = 1.4)
+)
+
+# -------------------------------------------------------------------------
+# Group headers
+# -------------------------------------------------------------------------
+
+grid.text(
+  "Trajectory component",
+  x = x_centers[1],
+  y = y_group_header,
+  gp = gpar(
+    fontsize = 11,
+    fontface = "bold",
+    fontfamily = "Times New Roman"
+  )
+)
+
+grid.text(
+  "Parent couples",
+  x = mean(c(x_edges[2], x_edges[4])),
+  y = y_group_header,
+  gp = gpar(
+    fontsize = 11,
+    fontface = "bold",
+    fontfamily = "Times New Roman"
+  )
+)
+
+grid.text(
+  "Non-parenting couples",
+  x = mean(c(x_edges[4], x_edges[6])),
+  y = y_group_header,
+  gp = gpar(
+    fontsize = 11,
+    fontface = "bold",
+    fontfamily = "Times New Roman"
+  )
+)
+
+grid.text(
+  "Group difference",
+  x = mean(c(x_edges[6], x_edges[8])),
+  y = y_group_header,
+  gp = gpar(
+    fontsize = 11,
+    fontface = "bold",
+    fontfamily = "Times New Roman"
+  )
+)
+
+# Small underline beneath grouped headers
+grid.lines(
+  x = unit(c(x_edges[2] + 0.01, x_edges[4] - 0.01), "npc"),
+  y = unit(c(0.815, 0.815), "npc"),
+  gp = gpar(lwd = 0.7)
+)
+
+grid.lines(
+  x = unit(c(x_edges[4] + 0.01, x_edges[6] - 0.01), "npc"),
+  y = unit(c(0.815, 0.815), "npc"),
+  gp = gpar(lwd = 0.7)
+)
+
+grid.lines(
+  x = unit(c(x_edges[6] + 0.01, x_edges[8] - 0.01), "npc"),
+  y = unit(c(0.815, 0.815), "npc"),
+  gp = gpar(lwd = 0.7)
+)
+
+# -------------------------------------------------------------------------
+# Column headers
+# -------------------------------------------------------------------------
+
+headers <- c(
+  "",
+  "r",
+  "p",
+  "r",
+  "p",
+  "Δr",
+  "p"
+)
+
+for (j in seq_along(headers)) {
+  if (headers[j] != "") {
+    grid.text(
+      headers[j],
+      x = x_centers[j],
+      y = y_header,
+      gp = gpar(
+        fontsize = 10.5,
+        fontface = ifelse(headers[j] == "p", "italic", "plain"),
+        fontfamily = "Times New Roman"
+      )
+    )
+  }
+}
+
+# Rule below column headers
+grid.lines(
+  x = unit(c(left, right), "npc"),
+  y = unit(c(0.73, 0.73), "npc"),
+  gp = gpar(lwd = 0.9)
+)
+
+# -------------------------------------------------------------------------
+# Body rows
+# -------------------------------------------------------------------------
+
+for (i in seq_len(nrow(tab))) {
+
+  # First column, left aligned
+  grid.text(
+    tab$Component[i],
+    x = x_edges[1] + 0.005,
+    y = y_rows[i],
+    just = "left",
+    gp = gpar(
+      fontsize = 10.5,
+      fontfamily = "Times New Roman"
+    )
+  )
+
+  vals <- c(
+    tab$Parent_r[i],
+    tab$Parent_p[i],
+    tab$Nonparent_r[i],
+    tab$Nonparent_p[i],
+    tab$Delta_r[i],
+    tab$Difference_p[i]
+  )
+
+  for (j in seq_along(vals)) {
+    grid.text(
+      vals[j],
+      x = x_centers[j + 1],
+      y = y_rows[i],
+      gp = gpar(
+        fontsize = 10.5,
+        fontfamily = "Times New Roman"
+      )
+    )
+  }
+}
+
+# Bottom rule
+grid.lines(
+  x = unit(c(left, right), "npc"),
+  y = unit(c(0.385, 0.385), "npc"),
+  gp = gpar(lwd = 1.1)
+)
+
+# -------------------------------------------------------------------------
+# Notes
+# -------------------------------------------------------------------------
+
+note1 <- paste0(
+  "Note. Correlations represent associations between female and male partners' ",
+  "corresponding latent growth factors."
+)
+
+note2 <- paste0(
+  "Pre-event concordance could not be estimated in the non-parenting group ",
+  "because the male pre-event slope variance was fixed to zero."
+)
+
+note3 <- paste0(
+  "Within parent couples, the difference between pre-birth and post-birth ",
+  "concordance was Δr = −.241, p = .226."
+)
+
+grid.text(
+  note1,
+  x = left,
+  y = y_note + 0.055,
+  just = "left",
+  gp = gpar(
+    fontsize = 9.2,
+    fontfamily = "Times New Roman"
+  )
+)
+
+grid.text(
+  note2,
+  x = left,
+  y = y_note,
+  just = "left",
+  gp = gpar(
+    fontsize = 9.2,
+    fontfamily = "Times New Roman"
+  )
+)
+
+grid.text(
+  note3,
+  x = left,
+  y = y_note - 0.055,
+  just = "left",
+  gp = gpar(
+    fontsize = 9.2,
+    fontfamily = "Times New Roman"
+  )
+)
+
+dev.off()
+
+cat("Saved to:", png_file, "\n")
+```

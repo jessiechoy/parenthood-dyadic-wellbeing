@@ -1,0 +1,329 @@
+---
+title: "Table 1: Descriptive Statistics by Group"
+output:
+  html_document:
+    toc: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+```{r packages}
+library(tidyverse)
+library(here)
+
+options(scipen = 999)
+```
+
+## 1. Load entropy-balanced multiply imputed data
+
+```{r load}
+INPUT_PATH <- here("data", "derived", "ebal_att_long.rds")
+stopifnot(file.exists(INPUT_PATH))
+
+dat <- readRDS(INPUT_PATH)
+
+stopifnot(
+  ".imp"             %in% names(dat),
+  "group_w"          %in% names(dat),
+  "att_weight_ebal"  %in% names(dat),
+  n_distinct(dat$.imp) == 20L
+)
+
+cat("Rows:", nrow(dat), "\n")
+cat("Imputations:", n_distinct(dat$.imp), "\n")
+cat(
+  "Parents:", sum(dat$group_w == "parent") / 20,
+  "  Controls:", sum(dat$group_w == "control") / 20,
+  "\n"
+)
+```
+
+## 2. Covariate list and labels
+
+```{r covariates}
+covariates <- c(
+  "M_life_sat", "F_life_sat",
+  "M_age", "F_age",
+  "M_edu_level", "F_edu_level",
+  "M_employment", "F_employment",
+  "M_germborn", "F_germborn",
+  "M_migration", "F_migration",
+  "M_germcitz", "F_germcitz",
+  "hinc", "hgowner",
+  "size", "smallspace",
+  "livedhere", "east",
+  "hhgr", "rel_duration",
+  "syear"
+)
+
+nice_names <- c(
+  M_life_sat   = "Male partner: Baseline life satisfaction",
+  F_life_sat   = "Female partner: Baseline life satisfaction",
+  M_age        = "Male partner: Age",
+  F_age        = "Female partner: Age",
+  M_edu_level  = "Male partner: Education",
+  F_edu_level  = "Female partner: Education",
+  M_employment = "Male partner: Employment",
+  F_employment = "Female partner: Employment",
+  M_germborn   = "Male partner: Born in Germany",
+  F_germborn   = "Female partner: Born in Germany",
+  M_migration  = "Male partner: Migration background",
+  F_migration  = "Female partner: Migration background",
+  M_germcitz   = "Male partner: German citizenship",
+  F_germcitz   = "Female partner: German citizenship",
+  hinc         = "Household income",
+  hgowner      = "Homeownership",
+  size         = "Dwelling size (sq m)",
+  smallspace   = "Inadequate living space",
+  livedhere    = "Years at current residence",
+  east         = "East Germany",
+  hhgr         = "Household size",
+  rel_duration = "Relationship duration (years)",
+  syear        = "Survey year"
+)
+
+stopifnot(all(covariates %in% names(dat)))
+stopifnot(all(covariates %in% names(nice_names)))
+```
+
+## 3. Convert factor covariates to numeric
+
+Some covariates (e.g., `M_employment`, `M_edu_level`) may be stored as factors. `sd()` on a factor is defunct in recent R, so we convert all factor covariates to numeric here.
+
+```{r convert-factors}
+n_converted <- 0L
+for (v in covariates) {
+  if (is.factor(dat[[v]])) {
+    dat[[v]] <- as.numeric(as.character(dat[[v]]))
+    n_converted <- n_converted + 1L
+    cat("  Converted factor to numeric:", v, "\n")
+  }
+}
+cat("Total factor covariates converted:", n_converted, "\n")
+```
+
+## 4. Helper functions
+
+```{r helpers}
+weighted_mean <- function(x, w) {
+  sum(x * w) / sum(w)
+}
+
+weighted_sd <- function(x, w) {
+  mu <- weighted_mean(x, w)
+  v1 <- sum(w)
+  v2 <- sum(w^2)
+  sqrt((v1 / (v1^2 - v2)) * sum(w * (x - mu)^2))
+}
+
+is_binary <- function(x) {
+  vals <- sort(unique(na.omit(x)))
+  length(vals) == 2 && all(vals %in% c(0, 1))
+}
+
+fmt_continuous <- function(m, s) {
+  sprintf("%.2f (%.2f)", m, s)
+}
+
+fmt_binary <- function(prop, n_group) {
+  count <- round(prop * n_group)
+  sprintf("%d (%.1f)", count, prop * 100)
+}
+```
+
+## 5. Compute descriptive statistics pooled across 20 imputations
+
+For each covariate, within each imputation, compute:
+
+- **Parent couples**: unweighted M (SD) or n (%)
+- **Non-parenting, unweighted**: unweighted M (SD) or n (%)
+- **Non-parenting, weighted**: entropy-balanced M (SD) or n (%)
+
+Then average across the 20 imputations (Rubin's pooling for point estimates; average of within-imputation SDs for the descriptive table).
+
+```{r compute}
+results_list <- list()
+
+for (v in covariates) {
+
+  binary_flag <- is_binary(dat[[v]])
+
+  imp_stats <- map_dfr(1:20, function(i) {
+
+    d <- dat %>% filter(.imp == i)
+
+    parent  <- d %>% filter(group_w == "parent")
+    control <- d %>% filter(group_w == "control")
+
+    n_parent  <- nrow(parent)
+    n_control <- nrow(control)
+
+    x_p <- as.numeric(parent[[v]])
+    x_c <- as.numeric(control[[v]])
+
+    # Parent (unweighted; ATT weights are 1)
+    p_mean <- mean(x_p, na.rm = TRUE)
+    p_sd   <- sd(x_p, na.rm = TRUE)
+
+    # Control unweighted
+    c_mean_uw <- mean(x_c, na.rm = TRUE)
+    c_sd_uw   <- sd(x_c, na.rm = TRUE)
+
+    # Control weighted
+    c_w <- control$att_weight_ebal
+    c_mean_w <- weighted_mean(x_c, c_w)
+    c_sd_w   <- weighted_sd(x_c, c_w)
+
+    tibble(
+      imp           = i,
+      variable      = v,
+      binary        = binary_flag,
+      n_parent      = n_parent,
+      n_control     = n_control,
+      parent_mean   = p_mean,
+      parent_sd     = p_sd,
+      control_uw_mean = c_mean_uw,
+      control_uw_sd   = c_sd_uw,
+      control_w_mean  = c_mean_w,
+      control_w_sd    = c_sd_w
+    )
+  })
+
+  # Pool across imputations
+  pooled <- imp_stats %>%
+    summarise(
+      variable        = first(variable),
+      binary          = first(binary),
+      n_parent        = first(n_parent),
+      n_control       = first(n_control),
+      parent_mean     = mean(parent_mean),
+      parent_sd       = mean(parent_sd),
+      control_uw_mean = mean(control_uw_mean),
+      control_uw_sd   = mean(control_uw_sd),
+      control_w_mean  = mean(control_w_mean),
+      control_w_sd    = mean(control_w_sd)
+    )
+
+  results_list[[v]] <- pooled
+}
+
+results <- bind_rows(results_list)
+print(results, n = Inf, width = Inf)
+```
+
+## 6. Format Table 1
+
+```{r format-table}
+table1 <- results %>%
+  rowwise() %>%
+  mutate(
+    Variable = nice_names[variable],
+
+    Parent = if (binary) {
+      fmt_binary(parent_mean, n_parent)
+    } else {
+      fmt_continuous(parent_mean, parent_sd)
+    },
+
+    `Comparison (unweighted)` = if (binary) {
+      fmt_binary(control_uw_mean, n_control)
+    } else {
+      fmt_continuous(control_uw_mean, control_uw_sd)
+    },
+
+    `Comparison (weighted)` = if (binary) {
+      fmt_binary(control_w_mean, n_control)
+    } else {
+      fmt_continuous(control_w_mean, control_w_sd)
+    }
+  ) %>%
+  ungroup() %>%
+  select(Variable, Parent, `Comparison (unweighted)`, `Comparison (weighted)`)
+
+# Print
+print(table1, n = Inf, width = Inf)
+```
+
+## 7. Export
+
+```{r export}
+CSV_PATH <- here("output", "tables", "Table1_descriptive_statistics.csv")
+dir.create(dirname(CSV_PATH), recursive = TRUE, showWarnings = FALSE)
+
+write_csv(table1, CSV_PATH)
+cat("\nSaved:", CSV_PATH, "\n")
+```
+
+## 8. Print balance-closing manuscript text
+
+This section reads the saved entropy-balancing diagnostics from `07b` and prints the exact closing sentences with the numbers filled in, ready to paste into the manuscript at `[X]`.
+
+```{r balance-text}
+DIAG_PATH <- here(
+  "data", "derived",
+  "ebal_att_diagnostics_by_imputation.csv"
+)
+
+if (file.exists(DIAG_PATH)) {
+
+  diag <- read_csv(DIAG_PATH, show_col_types = FALSE)
+
+  max_smd     <- max(diag$max_abs_SMD_original)
+  n_smd_gt_10 <- max(diag$n_original_SMD_gt_10)
+  max_ks      <- max(diag$max_KS_original)
+  min_ess     <- min(diag$control_ESS)
+  med_ess     <- median(diag$control_ESS)
+  max_wt      <- max(diag$control_max)
+
+  cat("\n=== BALANCE-CLOSING SENTENCES FOR [X] ===\n\n")
+
+  if (n_smd_gt_10 == 0) {
+    cat(sprintf(
+      paste0(
+        "After entropy balancing, all 23 covariates fell below the ",
+        "conventional |SMD| = .10 threshold across every imputed dataset ",
+        "(largest |SMD| = %.3f; largest Kolmogorov-Smirnov statistic = %.3f), ",
+        "and the effective sample size for the comparison group ranged from ",
+        "%.0f to %.0f (median = %.0f of 893)."
+      ),
+      max_smd, max_ks,
+      min_ess, max(diag$control_ESS), med_ess
+    ))
+  } else {
+    cat(sprintf(
+      paste0(
+        "After entropy balancing, the largest standardized mean difference ",
+        "across all imputed datasets was %.3f and the largest ",
+        "Kolmogorov-Smirnov statistic was %.3f. ",
+        "The effective sample size for the comparison group ranged from ",
+        "%.0f to %.0f (median = %.0f of 893)."
+      ),
+      max_smd, max_ks,
+      min_ess, max(diag$control_ESS), med_ess
+    ))
+  }
+
+  cat("\n\n=== END ===\n")
+
+} else {
+  cat(
+    "\nDiagnostics CSV not found at:", DIAG_PATH,
+    "\nRun 07b_entropy_ATT_primary.Rmd first.\n"
+  )
+}
+```
+
+## 9. Table note text
+
+```{r table-note}
+cat("\n=== TABLE 1 NOTE ===\n\n")
+cat(
+  "Note. Values are M (SD) for continuous variables and n (%) for ",
+  "binary variables, pooled across 20 multiply imputed datasets. ",
+  "Parent couples received a weight of 1. Comparison couple weights ",
+  "were estimated via entropy balancing (ATT) to match the parent-couple ",
+  "covariate distribution.\n"
+)
+```

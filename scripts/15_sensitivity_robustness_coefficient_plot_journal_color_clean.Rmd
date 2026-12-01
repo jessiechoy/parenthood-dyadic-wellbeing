@@ -1,0 +1,384 @@
+---
+title: "Sensitivity / Robustness Coefficient Plot"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+
+library(tidyverse)
+library(patchwork)
+library(here)
+
+dir.create(here("figures"), showWarnings = FALSE, recursive = TRUE)
+
+# -------------------------------------------------------------------------
+# PURPOSE
+# -------------------------------------------------------------------------
+# Compare parent-minus-non-parenting estimates across four specifications:
+#   1. Primary entropy-balancing ATT
+#   2. GLM overlap weighting (ATO)
+#   3. Restricted-support entropy-balancing ATT
+#   4. Unweighted model
+#
+# Values below are taken directly from the final Mplus outputs.
+# 95% CIs use the Lower 2.5% and Upper 2.5% columns from CINTERVAL.
+# -------------------------------------------------------------------------
+```
+
+```{r data}
+robustness <- tribble(
+  ~specification, ~parameter, ~estimate, ~lower, ~upper,
+
+  # -----------------------------
+  # PRIMARY ENTROPY-BALANCING ATT
+  # -----------------------------
+  "Primary ATT", "Women: pre-event slope",   0.240,  0.110,  0.369,
+  "Primary ATT", "Women: jump",              0.142, -0.053,  0.336,
+  "Primary ATT", "Women: post-event slope", -0.096, -0.162, -0.030,
+  "Primary ATT", "Men: pre-event slope",     0.129, -0.004,  0.262,
+  "Primary ATT", "Men: jump",               -0.005, -0.217,  0.206,
+  "Primary ATT", "Men: post-event slope",   -0.031, -0.092,  0.030,
+  "Primary ATT", "Baseline concordance",     -0.022, -0.212,  0.169,
+  "Primary ATT", "Post-event concordance",   -0.136, -0.549,  0.278,
+
+  # -----------------------------
+  # GLM OVERLAP WEIGHTING (ATO)
+  # -----------------------------
+  "Overlap weighting", "Women: pre-event slope",   0.264,  0.152,  0.376,
+  "Overlap weighting", "Women: jump",              0.093, -0.089,  0.274,
+  "Overlap weighting", "Women: post-event slope", -0.119, -0.172, -0.066,
+  "Overlap weighting", "Men: pre-event slope",     0.106,  0.005,  0.207,
+  "Overlap weighting", "Men: jump",                0.001, -0.166,  0.169,
+  "Overlap weighting", "Men: post-event slope",   -0.039, -0.089,  0.011,
+  "Overlap weighting", "Baseline concordance",      0.012, -0.188,  0.212,
+  "Overlap weighting", "Post-event concordance",   -0.010, -0.384,  0.363,
+
+  # -----------------------------
+  # RESTRICTED-SUPPORT ATT
+  # -----------------------------
+  "Restricted-support ATT", "Women: pre-event slope",   0.233,  0.108,  0.357,
+  "Restricted-support ATT", "Women: jump",              0.113, -0.086,  0.313,
+  "Restricted-support ATT", "Women: post-event slope", -0.086, -0.152, -0.020,
+  "Restricted-support ATT", "Men: pre-event slope",     0.076, -0.047,  0.198,
+  "Restricted-support ATT", "Men: jump",                0.088, -0.116,  0.293,
+  "Restricted-support ATT", "Men: post-event slope",   -0.034, -0.093,  0.025,
+  "Restricted-support ATT", "Baseline concordance",      0.017, -0.188,  0.222,
+  "Restricted-support ATT", "Post-event concordance",   -0.029, -0.479,  0.420,
+
+  # -----------------------------
+  # UNWEIGHTED
+  # -----------------------------
+  "Unweighted", "Women: pre-event slope",   0.199,  0.116,  0.283,
+  "Unweighted", "Women: jump",              0.050, -0.077,  0.178,
+  "Unweighted", "Women: post-event slope", -0.080, -0.119, -0.041,
+  "Unweighted", "Men: pre-event slope",     0.092,  0.016,  0.168,
+  "Unweighted", "Men: jump",               -0.063, -0.186,  0.059,
+  "Unweighted", "Men: post-event slope",   -0.026, -0.062,  0.010,
+  "Unweighted", "Baseline concordance",     -0.008, -0.158,  0.142,
+  "Unweighted", "Post-event concordance",   -0.163, -0.456,  0.130
+)
+
+robustness <- robustness %>%
+  mutate(
+    specification = factor(
+      specification,
+      levels = c(
+        "Primary ATT",
+        "Overlap weighting",
+        "Restricted-support ATT",
+        "Unweighted"
+      )
+    )
+  )
+```
+
+```{r plot-data}
+# -------------------------------------------------------------------------
+# CLEAN DISPLAY LABELS + MANUAL VERTICAL OFFSETS
+# -------------------------------------------------------------------------
+# Using explicit y positions avoids the spacer-row NA that created an "NA"
+# legend entry and also ensures both panels share an identical colour guide.
+
+spec_levels <- c(
+  "Primary ATT",
+  "Overlap (ATO)",
+  "Restricted ATT",
+  "Unweighted"
+)
+
+spec_offsets <- c(
+  "Primary ATT"    = -0.18,
+  "Overlap (ATO)"  = -0.06,
+  "Restricted ATT" =  0.06,
+  "Unweighted"     =  0.18
+)
+
+traj <- robustness %>%
+  filter(parameter %in% c(
+    "Women: pre-event slope",
+    "Women: jump",
+    "Women: post-event slope",
+    "Men: pre-event slope",
+    "Men: jump",
+    "Men: post-event slope"
+  )) %>%
+  mutate(
+    parameter_short = recode(
+      parameter,
+      "Women: pre-event slope"  = "Women: pre-event",
+      "Women: jump"             = "Women: jump",
+      "Women: post-event slope" = "Women: post-event",
+      "Men: pre-event slope"    = "Men: pre-event",
+      "Men: jump"               = "Men: jump",
+      "Men: post-event slope"   = "Men: post-event"
+    ),
+    specification_display = recode(
+      as.character(specification),
+      "Primary ATT" = "Primary ATT",
+      "Overlap weighting" = "Overlap (ATO)",
+      "Restricted-support ATT" = "Restricted ATT",
+      "Unweighted" = "Unweighted"
+    ),
+    specification_display = factor(
+      specification_display,
+      levels = spec_levels
+    ),
+    y_base = recode(
+      parameter_short,
+      "Women: pre-event" = 6,
+      "Women: jump" = 5,
+      "Women: post-event" = 4,
+      "Men: pre-event" = 2.5,
+      "Men: jump" = 1.5,
+      "Men: post-event" = 0.5
+    ),
+    y = y_base + unname(spec_offsets[as.character(specification_display)])
+  )
+
+conc <- robustness %>%
+  filter(parameter %in% c(
+    "Baseline concordance",
+    "Post-event concordance"
+  )) %>%
+  mutate(
+    parameter_short = recode(
+      parameter,
+      "Baseline concordance" = "Baseline",
+      "Post-event concordance" = "Post-event"
+    ),
+    specification_display = recode(
+      as.character(specification),
+      "Primary ATT" = "Primary ATT",
+      "Overlap weighting" = "Overlap (ATO)",
+      "Restricted-support ATT" = "Restricted ATT",
+      "Unweighted" = "Unweighted"
+    ),
+    specification_display = factor(
+      specification_display,
+      levels = spec_levels
+    ),
+    y_base = recode(
+      parameter_short,
+      "Baseline" = 2,
+      "Post-event" = 1
+    ),
+    y = y_base + unname(spec_offsets[as.character(specification_display)])
+  )
+```
+
+```{r plots}
+# Colour-blind-friendly palette (Okabe-Ito inspired)
+color_values <- c(
+  "Primary ATT"    = "#000000",
+  "Overlap (ATO)"  = "#0072B2",
+  "Restricted ATT" = "#D55E00",
+  "Unweighted"     = "#009E73"
+)
+
+common_theme <- theme_classic(
+  base_family = "serif",
+  base_size = 11
+) +
+  theme(
+    axis.line = element_line(linewidth = 0.45),
+    axis.ticks = element_line(linewidth = 0.4),
+    axis.text = element_text(size = 10),
+    axis.title.x = element_text(size = 11, margin = margin(t = 7)),
+    plot.title = element_text(
+      face = "bold",
+      size = 12,
+      hjust = 0,
+      margin = margin(b = 8)
+    ),
+    legend.position = "bottom",
+    legend.direction = "horizontal",
+    legend.box = "horizontal",
+    legend.text = element_text(size = 10),
+    legend.key.width = grid::unit(0.8, "cm"),
+    legend.spacing.x = grid::unit(0.25, "cm"),
+    plot.margin = margin(5, 8, 5, 8)
+  )
+
+p1 <- ggplot(
+  traj,
+  aes(
+    x = estimate,
+    y = y,
+    colour = specification_display
+  )
+) +
+  geom_vline(
+    xintercept = 0,
+    linetype = "dashed",
+    linewidth = 0.45
+  ) +
+  geom_segment(
+    aes(
+      x = lower,
+      xend = upper,
+      y = y,
+      yend = y
+    ),
+    linewidth = 0.6
+  ) +
+  geom_point(size = 2.8) +
+  scale_colour_manual(
+    values = color_values,
+    breaks = spec_levels,
+    drop = FALSE,
+    na.translate = FALSE
+  ) +
+  scale_y_continuous(
+    breaks = c(6, 5, 4, 2.5, 1.5, 0.5),
+    labels = c(
+      "Women: pre-event",
+      "Women: jump",
+      "Women: post-event",
+      "Men: pre-event",
+      "Men: jump",
+      "Men: post-event"
+    ),
+    limits = c(0.1, 6.45),
+    expand = expansion(mult = c(0, 0))
+  ) +
+  scale_x_continuous(
+    breaks = c(-0.2, 0, 0.2, 0.4),
+    expand = expansion(mult = c(0.025, 0.025))
+  ) +
+  labs(
+    title = "A. Trajectory differences",
+    x = "Parent - non-parenting difference (95% CI)",
+    y = NULL,
+    colour = NULL
+  ) +
+  guides(
+    colour = guide_legend(
+      nrow = 1,
+      byrow = TRUE,
+      override.aes = list(linewidth = 0.7, size = 3)
+    )
+  ) +
+  common_theme
+
+p2 <- ggplot(
+  conc,
+  aes(
+    x = estimate,
+    y = y,
+    colour = specification_display
+  )
+) +
+  geom_vline(
+    xintercept = 0,
+    linetype = "dashed",
+    linewidth = 0.45
+  ) +
+  geom_segment(
+    aes(
+      x = lower,
+      xend = upper,
+      y = y,
+      yend = y
+    ),
+    linewidth = 0.6
+  ) +
+  geom_point(size = 2.8) +
+  scale_colour_manual(
+    values = color_values,
+    breaks = spec_levels,
+    drop = FALSE,
+    na.translate = FALSE
+  ) +
+  scale_y_continuous(
+    breaks = c(2, 1),
+    labels = c("Baseline", "Post-event"),
+    limits = c(0.55, 2.45),
+    expand = expansion(mult = c(0, 0))
+  ) +
+  scale_x_continuous(
+    breaks = c(-0.50, -0.25, 0, 0.25),
+    expand = expansion(mult = c(0.025, 0.025))
+  ) +
+  labs(
+    title = "B. Dyadic concordance differences",
+    x = expression(Delta * italic(r) * ", parent - non-parenting (95% CI)"),
+    y = NULL,
+    colour = NULL
+  ) +
+  guides(
+    colour = guide_legend(
+      nrow = 1,
+      byrow = TRUE,
+      override.aes = list(linewidth = 0.7, size = 3)
+    )
+  ) +
+  common_theme
+
+# One shared legend only, placed below both panels.
+fig <- (p1 / p2) +
+  plot_layout(
+    heights = c(3.1, 1.1),
+    guides = "collect"
+  ) &
+  theme(
+    legend.position = "bottom",
+    legend.justification = "center"
+  )
+
+fig
+```
+
+```{r save, include=FALSE}
+ggsave(
+  here("figures", "Figure_sensitivity_robustness_journal_color_clean.png"),
+  fig,
+  width = 8.5,
+  height = 7.0,
+  dpi = 400,
+  bg = "white"
+)
+
+ggsave(
+  here("figures", "Figure_sensitivity_robustness_journal_color_clean.pdf"),
+  fig,
+  width = 8.5,
+  height = 7.0,
+  device = cairo_pdf
+)
+
+ggsave(
+  here("figures", "Figure_sensitivity_robustness_journal_color_clean.tiff"),
+  fig,
+  width = 8.5,
+  height = 7.0,
+  dpi = 600,
+  compression = "lzw",
+  bg = "white"
+)
+```
+
+## Suggested caption
+
+**Figure X. Robustness of parent-non-parenting differences across analytic specifications.**
+Points show estimated parent-minus-non-parenting differences and horizontal lines show 95% confidence intervals. The primary analysis used entropy-balancing weights targeting the average treatment effect on the treated (ATT). Sensitivity analyses used overlap weighting (ATO), restricted-support entropy-balancing ATT, and an unweighted comparison. Panel A shows between-group differences in the female and male trajectory components. Panel B shows between-group differences in baseline and post-event dyadic concordance. Dashed vertical lines indicate no between-group difference.

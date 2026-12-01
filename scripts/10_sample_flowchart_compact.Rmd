@@ -1,0 +1,152 @@
+---
+title: "Compact Sample Flow Chart"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+```
+
+```{r packages}
+# Install once if needed:
+# install.packages(c("DiagrammeR", "DiagrammeRsvg", "rsvg", "here"))
+library(DiagrammeR)
+library(DiagrammeRsvg)
+library(rsvg)
+library(here)
+```
+
+```{r flowchart}
+dir.create(here("figures"), recursive = TRUE, showWarnings = FALSE)
+
+flowchart <- grViz("
+digraph sample_flow {
+
+  graph [
+    layout = dot,
+    rankdir = TB,
+    bgcolor = white,
+    nodesep = 0.55,
+    ranksep = 0.25,
+    pad = 0.15,
+    splines = ortho
+  ]
+
+  node [
+    shape = box,
+    style = 'rounded',
+    fontname = 'Arial',
+    fontsize = 10,
+    color = '#333333',
+    penwidth = 1.0,
+    margin = '0.15,0.09'
+  ]
+
+  edge [color = '#555555', penwidth = 1.0, arrowsize = 0.65]
+
+  source [
+    label = 'German Socio-Economic Panel (SOEP)\\n1984-2024',
+    fontsize = 11,
+    penwidth = 1.4
+  ]
+
+  ph [label = 'PARENT COUPLES', shape = plaintext, fontname = 'Arial Bold', fontsize = 11]
+  ch [label = 'NON-PARENTING COUPLES', shape = plaintext, fontname = 'Arial Bold', fontsize = 11]
+
+  p2 [label = 'Mixed-gender couples in which both\\npartners reported the same first child\\nn = 16,168']
+  px2 [label = '324 excluded', shape = plaintext, fontsize = 8.5, fontcolor = '#555555']
+
+  p3 [label = 'First childbirth mapped to the same\\nsurvey year for both partners\\nn = 15,844']
+  px3 [label = '1,513 excluded', shape = plaintext, fontsize = 8.5, fontcolor = '#555555']
+
+  p4 [label = 'First and second children were not born\\nin consecutive calendar years\\nn = 14,331']
+  px4 [label = '13,593 excluded', shape = plaintext, fontsize = 8.5, fontcolor = '#555555']
+
+  p5 [label = 'Same relationship continued across\\nthe full 8-year observation window\\nn = 738']
+  px5 [label = '4 excluded during annual\\npartner and co-residence checks', shape = plaintext, fontsize = 8.5, fontcolor = '#555555']
+
+  p6 [label = 'Structurally eligible parent couples\\nn = 734']
+
+  po_ex [label = '55 excluded\\nDid not meet stricter\\nlife-satisfaction requirement', shape = plaintext, fontsize = 8.5, fontcolor = '#555555']
+  mg_ex [label = '25 excluded\\nBaseline life satisfaction missing\\nfor at least one partner', shape = plaintext, fontsize = 8.5, fontcolor = '#555555']
+
+  parent_only [label = 'Parent-only analytic sample\\nn = 679 couples\\n(1,358 participants)', penwidth = 1.5]
+  parent_mg [label = 'Multi-group parent sample\\nn = 709 couples\\n(1,418 participants)', penwidth = 1.5]
+
+  c2 [label = 'Mutually identified mixed-gender couples\\nrecorded as having no children\\nn = 4,370']
+  cx2 [label = '14 excluded', shape = plaintext, fontsize = 8.5, fontcolor = '#555555']
+
+  c3 [label = 'Relationship period confirmed\\nby both partners\\nn = 4,356']
+  cx3 [label = '3,455 excluded', shape = plaintext, fontsize = 8.5, fontcolor = '#555555']
+
+  c4 [label = 'At least one complete 8-year window\\nstarting 0-5 years after cohabitation began\\nn = 901']
+  cx4 [label = '8 excluded during final eligibility checks\\n1 partner/household; 5 baseline life satisfaction;\\n2 duplicate-person relationships', shape = plaintext, fontsize = 8.5, fontcolor = '#555555']
+
+  c5 [label = 'Non-parenting comparison sample\\nn = 893 couples\\n(1,786 participants)', penwidth = 1.5]
+
+  final [label = 'Primary multi-group analytic sample\\nn = 1,602 couples (3,204 participants)\\n709 parent + 893 non-parenting couples', fontsize = 11, penwidth = 1.6]
+
+  source -> ph [arrowhead = none]
+  source -> ch [arrowhead = none]
+  ph -> p2 [arrowhead = none]
+  ch -> c2 [arrowhead = none]
+
+  p2 -> px2 [arrowhead = none]
+  px2 -> p3
+  p3 -> px3 [arrowhead = none]
+  px3 -> p4
+  p4 -> px4 [arrowhead = none]
+  px4 -> p5
+  p5 -> px5 [arrowhead = none]
+  px5 -> p6
+
+  c2 -> cx2 [arrowhead = none]
+  cx2 -> c3
+  c3 -> cx3 [arrowhead = none]
+  cx3 -> c4
+  c4 -> cx4 [arrowhead = none]
+  cx4 -> c5
+
+  p6 -> po_ex [arrowhead = none]
+  p6 -> mg_ex [arrowhead = none]
+  po_ex -> parent_only
+  mg_ex -> parent_mg
+  parent_mg -> final
+  c5 -> final
+
+  { rank = same; ph; ch }
+  { rank = same; p2; c2 }
+  { rank = same; px2; cx2 }
+  { rank = same; p3; c3 }
+  { rank = same; px3; cx3 }
+  { rank = same; p4; c4 }
+  { rank = same; parent_only; parent_mg }
+
+  ph -> ch [style = invis, weight = 20]
+  p2 -> c2 [style = invis, weight = 10]
+  px2 -> cx2 [style = invis, weight = 10]
+  p3 -> c3 [style = invis, weight = 10]
+  px3 -> cx3 [style = invis, weight = 10]
+  p4 -> c4 [style = invis, weight = 10]
+}
+")
+
+flowchart
+```
+
+```{r save}
+svg_text <- export_svg(flowchart)
+
+writeLines(svg_text, here("figures", "Figure_sample_flowchart_compact.svg"))
+
+rsvg_pdf(
+  charToRaw(svg_text),
+  file = here("figures", "Figure_sample_flowchart_compact.pdf")
+)
+
+rsvg_png(
+  charToRaw(svg_text),
+  file = here("figures", "Figure_sample_flowchart_compact.png"),
+  width = 1800
+)
+```
