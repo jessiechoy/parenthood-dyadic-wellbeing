@@ -44,8 +44,24 @@ run_pre_mplus()
 
 ### 2. Statistical modeling
 
-Run the corresponding Mplus input files to estimate the
-dyadic piecewise latent growth curve models.
+The Mplus model specifications are provided in the `mplus/`
+directory. After completing the data preparation pipeline,
+copy the relevant Mplus input files into their corresponding
+generated data directories:
+
+| Analysis | Data directory |
+|---|---|
+| Primary entropy-balancing ATT | `data/mplus/primary_entropy_att/` |
+| Restricted-support ATT | `data/mplus/sensitivity_rel5_age2_att/` |
+| Overlap weighting (ATO) | `data/mplus/sensitivity_ato/` |
+| Unweighted robustness | `data/mplus/primary_entropy_att/` |
+
+For the parent-only analysis, place `11_parent_only_model.inp`
+in the directory containing the generated `parent_only.dat` file.
+
+Run each model from its corresponding data directory in Mplus.
+The generated data files are not distributed with this repository
+due to SOEP data access restrictions.
 
 ### 3. Figures and tables
 
