@@ -249,7 +249,7 @@ MODEL CONSTRAINT:
 
 
   ! ---------------------------------------------------------------
-  ! Pre-birth minus post-birth concordance
+  ! Post-birth minus pre-birth concordance
   ! Positive = stronger association after childbirth
   ! ---------------------------------------------------------------
 
